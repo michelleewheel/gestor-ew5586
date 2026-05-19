@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor EW5586</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+<script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;background:#f7f7f5;color:#1a1a1a;min-height:100vh}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:#1e1b3a;color:#fff;display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sidebar-logo h1{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sidebar-logo span{font-size:11px;background:#534AB7;border-radius:5px;padding:2px 7px;margin-top:4px;display:inline-block;color:#d4d0ff}
+.sidebar-nav{padding:12px 0;flex:1}
+.nav-label{font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.07em;padding:10px 18px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;font-size:13px;color:rgba(255,255,255,0.7);cursor:pointer;transition:background 0.1s}
+.nav-item:hover{background:rgba(255,255,255,0.07);color:#fff}
+.nav-item.active{background:rgba(255,255,255,0.12);color:#fff;font-weight:500}
+.nav-item i{font-size:16px;opacity:0.8}
+.sidebar-bottom{padding:14px 18px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:rgba(255,255,255,0.4)}
+.auth-bar{background:#1e1b3a;border-top:1px solid rgba(255,255,255,0.08);padding:12px 18px}
+.auth-status{font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.auth-status.connected{color:#4ade80}
+.btn-auth{width:100%;padding:7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-auth:hover{background:rgba(255,255,255,0.15)}
+.btn-auth.connected{border-color:#4ade80;color:#4ade80}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid #e8e7e2;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.topbar-left{display:flex;align-items:center;gap:12px;flex:1;min-width:200px}
+.search-wrap{display:flex;align-items:center;gap:8px;background:#f7f7f5;border:1px solid #e0dfd8;border-radius:8px;padding:7px 12px;flex:1;max-width:320px}
+.search-wrap input{border:none;background:transparent;outline:none;font-size:13px;color:#1a1a1a;width:100%;font-family:inherit}
+.search-wrap i{color:#aaa;font-size:16px;flex-shrink:0}
+.topbar-right{display:flex;gap:8px;align-items:center}
+.btn{cursor:pointer;border:1px solid #d8d7d0;border-radius:8px;background:#fff;color:#1a1a1a;padding:7px 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px;font-family:inherit;white-space:nowrap}
+.btn:hover{background:#f7f7f5}
+.btn-primary{background:#534AB7;color:#fff;border-color:#534AB7}
+.btn-primary:hover{background:#3C3489}
+.content{padding:20px 24px;flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.stat{background:#fff;border:1px solid #e8e7e2;border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.stat-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.stat-icon.purple{background:#EEEDFE;color:#534AB7}
+.stat-icon.blue{background:#E6F1FB;color:#185FA5}
+.stat-icon.amber{background:#FAEEDA;color:#BA7517}
+.stat-icon.red{background:#FCEBEB;color:#A32D2D}
+.stat-val{font-size:22px;font-weight:600;line-height:1}
+.stat-label{font-size:11px;color:#888;margin-top:2px}
+.table-wrap{background:#fff;border:1px solid #e8e7e2;border-radius:12px;overflow:hidden}
+.table-header{display:grid;grid-template-columns:2fr 1.5fr 1.4fr 1fr 0.8fr 0.7fr 40px;gap:0;background:#f7f7f5;border-bottom:1px solid #e8e7e2;padding:0 16px}
+.th{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.04em;padding:10px 8px}
+.row{display:grid;grid-template-columns:2fr 1.5fr 1.4fr 1fr 0.8fr 0.7fr 40px;gap:0;padding:0 16px;border-bottom:1px solid #f0efe8;align-items:center;cursor:pointer;transition:background 0.1s}
+.row:last-child{border-bottom:none}
+.row:hover{background:#fafaf8}
+.td{padding:12px 8px;font-size:13px;overflow:hidden}
+.client-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.client-email{font-size:11px;color:#aaa;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num-badge{font-size:12px;color:#555;font-family:monospace}
+.etapa-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.e-nuevo{background:#EEEDFE;color:#3C3489}
+.e-formulario_pendiente{background:#FAEEDA;color:#7a4010}
+.e-formulario_recibido{background:#E6F1FB;color:#0C447C}
+.e-enviado_gestora{background:#E1F5EE;color:#085041}
+.e-en_transito{background:#FAECE7;color:#4A1B0C}
+.e-servido{background:#EAF3DE;color:#27500A}
+.days-pill{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.d-ok{background:#EAF3DE;color:#2d5a10}
+.d-warn{background:#FAEEDA;color:#7a4010}
+.d-danger{background:#FCEBEB;color:#8b2020}
+.resp-text{font-size:12px;color:#777}
+.action-ico{width:28px;height:28px;border-radius:7px;border:1px solid #e8e7e2;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#888;font-size:15px}
+.action-ico:hover{background:#f7f7f5;color:#1a1a1a}
+.empty-state{text-align:center;padding:48px 24px;color:#aaa;font-size:13px}
+.empty-state i{font-size:32px;display:block;margin-bottom:8px;opacity:0.4}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:flex-start;justify-content:flex-end}
+.modal-bg.open{display:flex}
+.modal-panel{background:#fff;height:100vh;width:420px;max-width:100vw;overflow-y:auto;box-shadow:-4px 0 24px rgba(0,0,0,0.1);display:flex;flex-direction:column}
+.modal-top{padding:18px 20px 14px;border-bottom:1px solid #f0efe8;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.modal-top h2{font-size:16px;font-weight:600}
+.modal-body{padding:20px;flex:1}
+.form-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:110;align-items:center;justify-content:center}
+.form-modal-bg.open{display:flex}
+.form-modal{background:#fff;border-radius:14px;padding:1.5rem;width:460px;max-width:96vw;max-height:90vh;overflow-y:auto}
+.form-modal h2{font-size:16px;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:12px;color:#666;margin-bottom:4px;font-weight:500}
+.form-row input,.form-row select,.form-row textarea{width:100%;border:1px solid #d0cfc8;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;color:#1a1a1a;font-family:inherit;outline:none}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:#534AB7}
+.form-row textarea{resize:vertical;min-height:60px}
+.sku-hint{font-size:11px;color:#888;margin-top:3px}
+.sku-error{font-size:11px;color:#8b2020;margin-top:3px;display:none}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.progress-bar{display:flex;gap:0;margin:12px 0 4px;border-radius:6px;overflow:hidden}
+.pb-seg{flex:1;height:5px;background:#e8e7e2}
+.pb-seg.done{background:#1D9E75}
+.pb-seg.active{background:#534AB7}
+.pb-label{font-size:11px;color:#888;margin-bottom:14px}
+.d-section{margin-bottom:16px}
+.d-section h3{font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px}
+.d-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid #f5f4f0}
+.d-row:last-child{border-bottom:none}
+.d-row span:first-child{color:#888}
+.d-row span:last-child{font-weight:500;text-align:right;max-width:60%}
+.divider{height:1px;background:#f0efe8;margin:14px 0}
+.action-grid{display:flex;flex-wrap:wrap;gap:7px}
+.act-btn{font-size:12px;padding:7px 12px;border-radius:8px;border:1px solid #d0cfc8;background:#f7f7f5;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:#1a1a1a;font-family:inherit}
+.act-btn:hover{background:#fff;border-color:#aaa}
+.act-btn.primary{background:#534AB7;color:#fff;border-color:#534AB7}
+.act-btn.primary:hover{background:#3C3489}
+.act-btn.danger{background:#fff;color:#8b2020;border-color:#f0c0c0}
+.act-btn.success{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.act-btn.success:hover{background:#157a5a}
+.act-btn[download]{padding:6px 10px}
+.log-item{padding:7px 0;border-bottom:1px solid #f5f4f0;font-size:12px}
+.log-item:last-child{border-bottom:none}
+.log-msg{color:#444}
+.log-ts{font-size:11px;color:#aaa;margin-top:2px}
+.seg-row{display:flex;gap:6px;margin-top:6px}
+.seg-row input{flex:1;border:1px solid #d0cfc8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;outline:none}
+.seg-row input:focus{border-color:#534AB7}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e1b3a;color:#fff;padding:9px 20px;border-radius:8px;font-size:13px;z-index:300;opacity:0;transition:opacity 0.2s;pointer-events:none;display:flex;align-items:center;gap:8px}
+.toast.show{opacity:1}
+.toast.error{background:#8b2020}
+.toast.success{background:#1D9E75}
+.sending-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center}
+.sending-overlay.open{display:flex}
+.sending-box{background:#fff;border-radius:14px;padding:2rem;text-align:center;width:280px}
+.sending-box i{font-size:36px;color:#534AB7;margin-bottom:12px;display:block}
+.sending-box p{font-size:14px;color:#555}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h1><i class="ti ti-package"></i> Pedidos</h1>
+      <span>SKU EW5586</span>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Gestión</div>
+      <div class="nav-item active" onclick="navClick(this,'')"><i class="ti ti-list"></i> Todos los pedidos</div>
+      <div class="nav-item" onclick="navClick(this,'formulario_pendiente')"><i class="ti ti-file-text"></i> Form. pendiente</div>
+      <div class="nav-item" onclick="navClick(this,'en_transito')"><i class="ti ti-truck"></i> En tránsito</div>
+      <div class="nav-item" onclick="navClick(this,'servido')"><i class="ti ti-circle-check"></i> Servidos</div>
+      <div class="nav-label">Alertas</div>
+      <div class="nav-item" onclick="filtrarAlertas(this)"><i class="ti ti-alert-triangle"></i> Parados +7 días</div>
+      <div class="nav-label">Automatización</div>
+      <div class="nav-item" id="nav-monitor" onclick="revisarBandeja()"><i class="ti ti-mail-search"></i> Revisar bandeja</div>
+    </div>
+    <div class="sidebar-bottom">v2.0 · EW5586</div>
+    <div class="auth-bar">
+      <div class="auth-status" id="authStatus"><i class="ti ti-circle-x"></i> Sin conectar a Outlook</div>
+      <button class="btn-auth" id="authBtn" onclick="toggleAuth()"><i class="ti ti-brand-office"></i> Conectar Outlook</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="search-wrap">
+          <i class="ti ti-search"></i>
+          <input type="text" id="searchInput" placeholder="Buscar por nombre, email o N.° pedido..." oninput="render()">
+        </div>
+      </div>
+      <div class="topbar-right">
+        <select id="filtro-etapa" onchange="render()" style="border:1px solid #d8d7d0;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;background:#fff;color:#555;cursor:pointer;outline:none">
+          <option value="">Todas las etapas</option>
+          <option value="nuevo">Nuevo pedido</option>
+          <option value="formulario_pendiente">Form. pendiente</option>
+          <option value="formulario_recibido">Form. recibido</option>
+          <option value="enviado_gestora">Enviado a gestora</option>
+          <option value="en_transito">En tránsito</option>
+          <option value="servido">Servido</option>
+        </select>
+        <select id="filtro-resp" onchange="render()" style="border:1px solid #d8d7d0;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;background:#fff;color:#555;cursor:pointer;outline:none">
+          <option value="">Todos los responsables</option>
+          <option>Ana M.</option><option>Carlos R.</option><option>Laura P.</option><option>Yo</option>
+        </select>
+        <button class="btn btn-primary" onclick="openNew()"><i class="ti ti-plus"></i> Nuevo pedido</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="stats" id="stats"></div>
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="th">Cliente</div>
+          <div class="th">N.° Pedido</div>
+          <div class="th">Etapa</div>
+          <div class="th">Responsable</div>
+          <div class="th">Días</div>
+          <div class="th">Seguimiento</div>
+          <div class="th"></div>
+        </div>
+        <div class="table-body" id="tableBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="modal-bg" id="detailModal" onclick="checkClose(event,'detailModal')">
+  <div class="modal-panel" id="detailPanel"></div>
+</div>
+
+<!-- EMAIL MODAL -->
+<div class="form-modal-bg" id="emailModal" onclick="checkClose(event,'emailModal')">
+  <div class="form-modal" style="width:580px">
+    <h2><i class="ti ti-mail-forward" style="color:#534AB7"></i> Email para el cliente</h2>
+    <div id="emailWarning" style="display:none;background:#FAEEDA;border:1px solid #FAC775;border-radius:8px;padding:10px 14px;font-size:13px;color:#7a4010;margin-bottom:12px"><i class="ti ti-alert-triangle"></i> El <strong>Formulario de Alta</strong> aún no está subido. Súbelo primero para adjuntarlo.</div>
+    <div id="authWarning" style="display:none;background:#FAEEDA;border:1px solid #FAC775;border-radius:8px;padding:10px 14px;font-size:13px;color:#7a4010;margin-bottom:12px"><i class="ti ti-alert-triangle"></i> Outlook no conectado. Conecta tu cuenta desde el sidebar para enviar con adjunto.</div>
+    <div class="form-row"><label>Para</label><input type="email" id="em-to" readonly style="background:#f7f7f5;color:#555"></div>
+    <div class="form-row"><label>Asunto</label><input type="text" id="em-subject"></div>
+    <div class="form-row"><label>Cuerpo del mensaje</label><textarea id="em-body" style="min-height:260px;font-size:13px;line-height:1.6"></textarea></div>
+    <div id="em-adjunto-row" style="display:none;align-items:center;gap:8px;background:#f7f7f5;border:1px solid #e8e7e2;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px">
+      <i class="ti ti-paperclip" style="color:#534AB7"></i>
+      <span id="em-adjunto-nombre" style="color:#444"></span>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('emailModal')">Cancelar</button>
+      <button class="btn" onclick="copiarEmailCliente()"><i class="ti ti-copy"></i> Copiar texto</button>
+      <button class="btn" id="em-mailto-btn" onclick="abrirMailto()"><i class="ti ti-external-link"></i> Abrir en Outlook</button>
+      <button class="btn btn-primary" id="em-send-btn" onclick="enviarEmailGraph()"><i class="ti ti-send"></i> Enviar con adjunto</button>
+    </div>
+  </div>
+</div>
+
+<!-- NUEVO PEDIDO MODAL -->
+<div class="form-modal-bg" id="newModal" onclick="checkClose(event,'newModal')">
+  <div class="form-modal">
+    <h2><i class="ti ti-plus" style="color:#534AB7"></i> Nuevo pedido</h2>
+    <div class="form-row"><label>Nombre del cliente *</label><input type="text" id="f-nombre" placeholder="Ej: Juan García"></div>
+    <div class="form-row"><label>Email *</label><input type="email" id="f-email" placeholder="cliente@email.com"></div>
+    <div class="form-row"><label>Teléfono</label><input type="text" id="f-tel" placeholder="+34 600 000 000"></div>
+    <div class="form-row">
+      <label>SKU del pedido *</label>
+      <input type="text" id="f-sku" placeholder="EW5586" oninput="checkSku()">
+      <div class="sku-hint">Solo se procesan pedidos con SKU EW5586</div>
+      <div class="sku-error" id="sku-err"><i class="ti ti-alert-triangle"></i> SKU no válido</div>
+    </div>
+    <div class="form-row"><label>Número de pedido</label><input type="text" id="f-num" placeholder="PED-0001"></div>
+    <div class="form-row">
+      <label>Responsable</label>
+      <select id="f-resp"><option value="">Sin asignar</option><option>Ana M.</option><option>Carlos R.</option><option>Laura P.</option><option>Yo</option></select>
+    </div>
+    <div class="form-row"><label>Notas</label><textarea id="f-notas" placeholder="Observaciones..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('newModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="crearPedido()"><i class="ti ti-check"></i> Crear pedido</button>
+    </div>
+  </div>
+</div>
+
+<!-- SENDING OVERLAY -->
+<div class="sending-overlay" id="sendingOverlay">
+  <div class="sending-box">
+    <i class="ti ti-send"></i>
+    <p>Enviando email con adjunto...</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONFIGURACIÓN AZURE ───────────────────────────────────────────────
+const AZURE_CLIENT_ID = '04212541-17a8-419c-87e7-b715c689975c';
+const AZURE_TENANT_ID = '50309c9c-d7b3-417a-92ad-0c2c12b41d03';
+
+const msalConfig = {
+  auth: {
+    clientId: AZURE_CLIENT_ID,
+    authority: `https://login.microsoftonline.com/${AZURE_TENANT_ID}`,
+    redirectUri: window.location.href.split('#')[0],
+    navigateToLoginRequestUrl: false
+  },
+  cache: { cacheLocation: 'localStorage', storeAuthStateInCookie: true }
+};
+const msalInstance = new msal.PublicClientApplication(msalConfig);
+const GRAPH_SCOPES = ['Mail.Send', 'Mail.Read', 'User.Read'];
+let graphToken = null;
+let currentEmailPid = null;
+
+// Manejar respuesta de redirección al cargar
+msalInstance.handleRedirectPromise().then(res => {
+  if(res && res.accessToken){
+    graphToken = res.accessToken;
+    msalInstance.setActiveAccount(res.account);
+    updateAuthUI(res.account.name || res.account.username);
+    showToast('Outlook conectado correctamente', 'success');
+  }
+}).catch(e => console.error('Redirect error:', e));
+
+async function toggleAuth(){
+  if(graphToken){ signOut(); return; }
+  await getGraphToken();
+}
+
+async function getGraphToken(){
+  try {
+    const accounts = msalInstance.getAllAccounts();
+    if(accounts.length > 0){
+      msalInstance.setActiveAccount(accounts[0]);
+      try {
+        const tokenRes = await msalInstance.acquireTokenSilent({scopes: GRAPH_SCOPES, account: accounts[0]});
+        graphToken = tokenRes.accessToken;
+        updateAuthUI(accounts[0].name || accounts[0].username);
+        showToast('Outlook conectado correctamente', 'success');
+        return true;
+      } catch(silentErr){ /* fallthrough to popup */ }
+    }
+    // Popup interactivo (funciona desde file:// si está habilitado en Azure)
+    const res = await msalInstance.loginPopup({scopes: GRAPH_SCOPES});
+    msalInstance.setActiveAccount(res.account);
+    const tokenRes = await msalInstance.acquireTokenSilent({scopes: GRAPH_SCOPES, account: res.account});
+    graphToken = tokenRes.accessToken;
+    updateAuthUI(res.account.name || res.account.username);
+    showToast('Outlook conectado correctamente', 'success');
+    return true;
+  } catch(e){
+    console.error('Auth error:', e);
+    // Último recurso: acquireTokenPopup
+    try {
+      const res = await msalInstance.acquireTokenPopup({scopes: GRAPH_SCOPES});
+      graphToken = res.accessToken;
+      updateAuthUI(res.account?.name || res.account?.username || 'Usuario');
+      showToast('Outlook conectado correctamente', 'success');
+      return true;
+    } catch(e2){
+      console.error('Popup error:', e2);
+      showToast('Error al conectar: ' + (e2.message || 'Verifica la configuración Azure'), 'error');
+      return false;
+    }
+  }
+}
+
+function signOut(){
+  msalInstance.logoutPopup();
+  graphToken = null;
+  updateAuthUI(null);
+  showToast('Sesión cerrada');
+}
+
+function updateAuthUI(name){
+  const st = document.getElementById('authStatus');
+  const btn = document.getElementById('authBtn');
+  if(name){
+    st.innerHTML = `<i class="ti ti-circle-check"></i> ${name}`;
+    st.className = 'auth-status connected';
+    btn.innerHTML = `<i class="ti ti-logout"></i> Desconectar`;
+    btn.className = 'btn-auth connected';
+  } else {
+    st.innerHTML = `<i class="ti ti-circle-x"></i> Sin conectar a Outlook`;
+    st.className = 'auth-status';
+    btn.innerHTML = `<i class="ti ti-brand-office"></i> Conectar Outlook`;
+    btn.className = 'btn-auth';
+  }
+}
+
+async function enviarEmailGraph(){
+  const p = pedidos.find(x => x.id === currentEmailPid);
+  if(!p) return;
+  if(!graphToken){ showToast('Conecta Outlook primero desde el sidebar', 'error'); return; }
+  const formDoc = p.docs && p.docs['FORMULARIO DE ALTA'];
+  if(!formDoc){ showToast('Sube el Formulario de Alta antes de enviar', 'error'); return; }
+
+  document.getElementById('sendingOverlay').classList.add('open');
+  try {
+    const asunto = document.getElementById('em-subject').value;
+    const cuerpo = document.getElementById('em-body').value;
+
+    // Leer el archivo como base64
+    const base64 = await fileToBase64(formDoc.url, formDoc.name);
+
+    const mensaje = {
+      message: {
+        subject: asunto,
+        body: { contentType: 'Text', content: cuerpo },
+        toRecipients: [{ emailAddress: { address: p.email } }],
+        attachments: [{
+          '@odata.type': '#microsoft.graph.fileAttachment',
+          name: formDoc.name,
+          contentBytes: base64
+        }]
+      },
+      saveToSentItems: true
+    };
+
+    const resp = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${graphToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(mensaje)
+    });
+
+    if(resp.ok || resp.status === 202){
+      addLog(p, `Email enviado al cliente con adjunto (${formDoc.name})`);
+      render();
+      closeModal('emailModal');
+      showToast('Email enviado correctamente con adjunto', 'success');
+    } else {
+      const err = await resp.json();
+      throw new Error(err.error?.message || 'Error desconocido');
+    }
+  } catch(e){
+    console.error(e);
+    showToast('Error al enviar: ' + e.message, 'error');
+  } finally {
+    document.getElementById('sendingOverlay').classList.remove('open');
+  }
+}
+
+async function fileToBase64(url, name){
+  const res = await fetch(url);
+  const blob = await res.blob();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(',')[1]);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+
+// ─── MONITOR DE BANDEJA EW5586 ────────────────────────────────────────
+let emailsMonitorizados = new Set(); // IDs de emails ya procesados (evita duplicados)
+
+async function revisarBandeja(){
+  if(!graphToken){
+    showToast('Conecta Outlook primero', 'error');
+    const ok = await getGraphToken();
+    if(!ok) return;
+  }
+  const btn = document.getElementById('nav-monitor');
+  btn.innerHTML = '<i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Revisando...';
+
+  try {
+    // Buscar emails no leídos con EW5586 en asunto o cuerpo (últimos 50)
+    const url = `https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$top=50&$filter=isRead eq false&$select=id,subject,from,body,receivedDateTime,toRecipients`;
+    const resp = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${graphToken}` }
+    });
+    if(!resp.ok) throw new Error('Error al leer bandeja');
+    const data = await resp.json();
+    const emails = (data.value || []).filter(m =>
+      (m.subject||'').toUpperCase().includes('EW5586') ||
+      (m.body?.content||'').toUpperCase().includes('EW5586')
+    );
+
+    const nuevos = emails.filter(m => !emailsMonitorizados.has(m.id));
+    if(!nuevos.length){
+      showToast('No hay pedidos nuevos con EW5586', '');
+      btn.innerHTML = '<i class="ti ti-mail-search"></i> Revisar bandeja';
+      return;
+    }
+
+    // Mostrar modal con los emails encontrados
+    mostrarModalMonitor(nuevos);
+  } catch(e){
+    console.error(e);
+    showToast('Error al revisar bandeja: ' + e.message, 'error');
+  }
+  btn.innerHTML = '<i class="ti ti-mail-search"></i> Revisar bandeja';
+}
+
+function mostrarModalMonitor(emails){
+  const lista = emails.map(m => {
+    const de = m.from?.emailAddress;
+    const nombre = de?.name || '';
+    const email = de?.address || '';
+    const fecha = new Date(m.receivedDateTime).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div style="border:1px solid #e8e7e2;border-radius:10px;padding:14px 16px;margin-bottom:10px;background:#fff">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div style="min-width:0">
+          <div style="font-weight:600;font-size:13px;margin-bottom:2px">${nombre||'(sin nombre)'}</div>
+          <div style="font-size:11px;color:#888;margin-bottom:4px">${email} · ${fecha}</div>
+          <div style="font-size:12px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px">${m.subject||''}</div>
+        </div>
+        <button class="act-btn primary" style="flex-shrink:0" onclick="crearPedidoDesdeEmail('${m.id}','${escapar(nombre)}','${escapar(email)}','${escapar(m.subject||'')}')">
+          <i class="ti ti-plus"></i> Crear pedido
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('monitorContent').innerHTML = lista;
+  document.getElementById('monitorCount').textContent = `${emails.length} email${emails.length>1?'s':''} con EW5586 encontrado${emails.length>1?'s':''}`;
+  document.getElementById('monitorModal').classList.add('open');
+}
+
+function escapar(s){ return (s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;') }
+
+async function crearPedidoDesdeEmail(emailId, nombre, email, asunto){
+  // Extraer número de pedido del asunto si existe (ej: PED-0045, #0045, pedido 45...)
+  const matchNum = asunto.match(/(?:PED-?|pedido\s*#?\s*)(\d+)/i);
+  const numPedido = matchNum ? `PED-${matchNum[1].padStart(4,'0')}` : `PED-${String(nextId).padStart(4,'0')}`;
+
+  const p = {
+    id: nextId++,
+    nombre: nombre || email,
+    email: email,
+    tel: '',
+    sku: 'EW5586',
+    num: numPedido,
+    resp: '',
+    etapa: 'nuevo',
+    fecha: new Date(),
+    seguimiento: '',
+    notas: `Pedido importado automáticamente desde email.\nAsunto: ${asunto}`,
+    docs: {},
+    log: [
+      {msg: 'Pedido creado automáticamente desde bandeja de Outlook', ts: new Date()},
+      {msg: `Email origen: ${asunto}`, ts: new Date()}
+    ]
+  };
+  pedidos.push(p);
+  emailsMonitorizados.add(emailId);
+
+  // Marcar email como leído en Outlook
+  try {
+    await fetch(`https://graph.microsoft.com/v1.0/me/messages/${emailId}`, {
+      method: 'PATCH',
+      headers: {'Authorization': `Bearer ${graphToken}`, 'Content-Type': 'application/json'},
+      body: JSON.stringify({isRead: true})
+    });
+  } catch(e){ console.warn('No se pudo marcar como leído:', e); }
+
+  closeModal('monitorModal');
+  render();
+  showToast(`Pedido ${numPedido} creado para ${nombre||email}`, 'success');
+
+  // Abrir directamente el modal de email al cliente
+  setTimeout(() => abrirEmailCliente(p.id), 400);
+}
+const ETAPAS=[
+  {id:'nuevo',label:'Nuevo pedido',icon:'ti-shopping-cart'},
+  {id:'formulario_pendiente',label:'Form. pendiente',icon:'ti-file-text'},
+  {id:'formulario_recibido',label:'Form. recibido',icon:'ti-file-check'},
+  {id:'enviado_gestora',label:'Enviado a gestora',icon:'ti-send'},
+  {id:'en_transito',label:'En tránsito',icon:'ti-truck'},
+  {id:'servido',label:'Servido',icon:'ti-circle-check'}
+];
+const DOC_TIPOS=['FORMULARIO DE ALTA','PROFORMA'];
+
+let pedidos=[
+  {id:1,nombre:'María López',email:'m.lopez@email.com',tel:'+34 611 234 567',sku:'EW5586',num:'PED-0042',resp:'Ana M.',etapa:'formulario_pendiente',fecha:new Date(Date.now()-3*864e5),seguimiento:'',notas:'Cliente corporativo',docs:{},log:[{msg:'Pedido creado',ts:new Date(Date.now()-3*864e5)}]},
+  {id:2,nombre:'Roberto Sanz',email:'r.sanz@gmail.com',tel:'+34 622 345 678',sku:'EW5586',num:'PED-0043',resp:'Carlos R.',etapa:'enviado_gestora',fecha:new Date(Date.now()-7*864e5),seguimiento:'',notas:'',docs:{},log:[{msg:'Pedido creado',ts:new Date(Date.now()-7*864e5)}]},
+  {id:3,nombre:'Carmen Ruiz',email:'c.ruiz@empresa.es',tel:'+34 633 456 789',sku:'EW5586',num:'PED-0041',resp:'Laura P.',etapa:'servido',fecha:new Date(Date.now()-14*864e5),seguimiento:'ES123456789',notas:'Instalación completada',docs:{},log:[{msg:'Pedido creado',ts:new Date(Date.now()-14*864e5)}]},
+  {id:4,nombre:'Pedro Martín',email:'p.martin@correo.com',tel:'',sku:'EW5586',num:'PED-0044',resp:'',etapa:'nuevo',fecha:new Date(),seguimiento:'',notas:'',docs:{},log:[{msg:'Pedido creado',ts:new Date()}]},
+  {id:5,nombre:'Elena Torres',email:'e.torres@biz.com',tel:'+34 655 678 901',sku:'EW5586',num:'PED-0040',resp:'Ana M.',etapa:'en_transito',fecha:new Date(Date.now()-10*864e5),seguimiento:'ES987654321',notas:'',docs:{},log:[{msg:'Pedido creado',ts:new Date(Date.now()-10*864e5)}]}
+];
+let nextId=6, currentPedido=null, modoFiltro=null;
+
+function dias(p){return Math.floor((Date.now()-new Date(p.fecha))/864e5)}
+
+function navClick(el,etapa){
+  modoFiltro=null;
+  document.getElementById('filtro-etapa').value=etapa;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+function filtrarAlertas(el){
+  modoFiltro='alertas';
+  document.getElementById('filtro-etapa').value='';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function pedidosFiltrados(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const e=document.getElementById('filtro-etapa').value;
+  const r=document.getElementById('filtro-resp').value;
+  return pedidos.filter(p=>{
+    if(modoFiltro==='alertas'&&(p.etapa==='servido'||dias(p)<=7)) return false;
+    if(e&&p.etapa!==e) return false;
+    if(r&&p.resp!==r) return false;
+    if(q&&!p.nombre.toLowerCase().includes(q)&&!p.email.toLowerCase().includes(q)&&!p.num.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function render(){
+  const total=pedidos.length;
+  const activos=pedidos.filter(p=>p.etapa!=='servido').length;
+  const pf=pedidos.filter(p=>p.etapa==='formulario_pendiente').length;
+  const alertas=pedidos.filter(p=>p.etapa!=='servido'&&dias(p)>7).length;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-icon purple"><i class="ti ti-package"></i></div><div class="stat-text"><div class="stat-val">${total}</div><div class="stat-label">Total pedidos</div></div></div>
+    <div class="stat"><div class="stat-icon blue"><i class="ti ti-loader"></i></div><div class="stat-text"><div class="stat-val">${activos}</div><div class="stat-label">En proceso</div></div></div>
+    <div class="stat"><div class="stat-icon amber"><i class="ti ti-file-text"></i></div><div class="stat-text"><div class="stat-val">${pf}</div><div class="stat-label">Form. pendiente</div></div></div>
+    <div class="stat"><div class="stat-icon red"><i class="ti ti-alert-triangle"></i></div><div class="stat-text"><div class="stat-val">${alertas}</div><div class="stat-label">Alertas +7d</div></div></div>
+  `;
+  const ps=pedidosFiltrados();
+  if(!ps.length){document.getElementById('tableBody').innerHTML=`<div class="empty-state"><i class="ti ti-inbox"></i>No hay pedidos que coincidan</div>`;return;}
+  document.getElementById('tableBody').innerHTML=ps.map(p=>{
+    const d=dias(p);
+    const dp=d<=3?`<span class="days-pill d-ok"><i class="ti ti-clock"></i>${d}d</span>`:d<=7?`<span class="days-pill d-warn"><i class="ti ti-clock"></i>${d}d</span>`:`<span class="days-pill d-danger"><i class="ti ti-alert-circle"></i>${d}d</span>`;
+    const el=ETAPAS.find(e=>e.id===p.etapa)?.label||p.etapa;
+    return `<div class="row" onclick="openDetail(${p.id})">
+      <div class="td"><div class="client-name">${p.nombre}</div><div class="client-email">${p.email}</div></div>
+      <div class="td"><span class="num-badge">${p.num}</span></div>
+      <div class="td"><span class="etapa-pill e-${p.etapa}">${el}</span></div>
+      <div class="td"><span class="resp-text">${p.resp||'—'}</span></div>
+      <div class="td">${dp}</div>
+      <div class="td"><span style="font-size:12px;color:#888;font-family:monospace">${p.seguimiento||'—'}</span></div>
+      <div class="td"><span class="action-ico"><i class="ti ti-chevron-right"></i></span></div>
+    </div>`;
+  }).join('');
+}
+
+function openDetail(id){
+  currentPedido=pedidos.find(p=>p.id===id);
+  if(!currentPedido) return;
+  renderDetail();
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function eIdx(etapa){return ETAPAS.findIndex(e=>e.id===etapa)}
+
+function renderDetail(){
+  const p=currentPedido;
+  const ei=eIdx(p.etapa);
+  const track=ETAPAS.map((_,i)=>`<div class="pb-seg ${i<ei?'done':i===ei?'active':''}"></div>`).join('');
+  const nextE=ei<ETAPAS.length-1?ETAPAS[ei+1]:null;
+  const prevE=ei>0?ETAPAS[ei-1]:null;
+  const log=[...p.log].reverse().slice(0,8).map(l=>`<div class="log-item"><div class="log-msg">${l.msg}</div><div class="log-ts">${fmtDate(l.ts)}</div></div>`).join('');
+  let segHtml='';
+  if(p.etapa==='en_transito'||p.etapa==='servido') segHtml=`<div class="d-row"><span>Seguimiento</span><span>${p.seguimiento||'—'}</span></div>`;
+  if(p.etapa==='en_transito'&&!p.seguimiento) segHtml+=`<div class="seg-row"><input type="text" id="seg-in" placeholder="Número de seguimiento"><button class="act-btn primary" onclick="guardarSeg()"><i class="ti ti-check"></i> Guardar</button></div>`;
+
+  document.getElementById('detailPanel').innerHTML=`
+    <div class="modal-top">
+      <h2>${p.nombre}</h2>
+      <button class="btn" onclick="closeModal('detailModal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="progress-bar">${track}</div>
+      <div class="pb-label">${ETAPAS[ei].label} · ${dias(p)} días en proceso</div>
+      <div class="d-section">
+        <h3>Cliente</h3>
+        <div class="d-row"><span>Email</span><span>${p.email}</span></div>
+        <div class="d-row"><span>Teléfono</span><span>${p.tel||'—'}</span></div>
+        <div class="d-row"><span>N.° pedido</span><span>${p.num}</span></div>
+        <div class="d-row"><span>SKU</span><span>${p.sku}</span></div>
+        <div class="d-row"><span>Responsable</span><span>${p.resp||'Sin asignar'}</span></div>
+        ${segHtml}
+      </div>
+      ${p.notas?`<div class="d-section"><h3>Notas</h3><div style="font-size:13px;color:#555;background:#f7f7f5;border-radius:8px;padding:10px 12px">${p.notas}</div></div>`:''}
+      <div class="divider"></div>
+      <div class="d-section">
+        <h3>Documentos</h3>
+        ${renderDocs(p)}
+      </div>
+      <div class="divider"></div>
+      <div class="d-section">
+        <h3>Avanzar proceso</h3>
+        <div class="action-grid">
+          ${prevE&&p.etapa!=='servido'?`<button class="act-btn" onclick="retroceder()"><i class="ti ti-arrow-left"></i> ${prevE.label}</button>`:''}
+          ${nextE?`<button class="act-btn primary" onclick="avanzar()"><i class="ti ti-arrow-right"></i> ${nextE.label}</button>`:''}
+        </div>
+      </div>
+      <div class="d-section">
+        <h3>Acciones rápidas</h3>
+        <div class="action-grid">
+          <button class="act-btn" onclick="copiarDatos()"><i class="ti ti-copy"></i> Copiar datos</button>
+          <button class="act-btn" onclick="copiarEmailGestora()"><i class="ti ti-mail"></i> Email gestora</button>
+          <button class="act-btn success" onclick="abrirEmailCliente(${p.id})"><i class="ti ti-mail-forward"></i> Enviar email cliente</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="d-section"><h3>Historial</h3>${log}</div>
+    </div>
+  `;
+}
+
+function renderDocs(p){
+  if(!p.docs) p.docs={};
+  return DOC_TIPOS.map(tipo=>{
+    const doc=p.docs[tipo];
+    if(doc){
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f7f7f5;border:1px solid #e8e7e2;border-radius:8px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          <i class="ti ti-file-filled" style="color:#534AB7;font-size:18px;flex-shrink:0"></i>
+          <div style="min-width:0">
+            <div style="font-size:12px;font-weight:600;color:#444">${tipo}</div>
+            <div style="font-size:11px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${doc.name}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0">
+          <a href="${doc.url}" download="${doc.name}" class="act-btn" style="text-decoration:none" onclick="event.stopPropagation()"><i class="ti ti-download"></i></a>
+          <button class="act-btn danger" onclick="eliminarDoc(${p.id},'${tipo}')"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>`;
+    } else {
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#fff;border:1px dashed #d0cfc8;border-radius:8px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <i class="ti ti-file-plus" style="color:#ccc;font-size:18px"></i>
+          <div style="font-size:12px;color:#aaa">${tipo}</div>
+        </div>
+        <label class="act-btn" style="cursor:pointer">
+          <i class="ti ti-upload"></i> Subir
+          <input type="file" style="display:none" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onchange="subirDoc(event,${p.id},'${tipo}')">
+        </label>
+      </div>`;
+    }
+  }).join('');
+}
+
+function subirDoc(event,pid,tipo){
+  const file=event.target.files[0];
+  if(!file) return;
+  const p=pedidos.find(x=>x.id===pid);
+  if(!p) return;
+  if(!p.docs) p.docs={};
+  const url=URL.createObjectURL(file);
+  p.docs[tipo]={name:file.name,url,size:file.size,blob:file};
+  addLog(p,`Documento subido: ${tipo} (${file.name})`);
+  render();renderDetail();
+  showToast(`${tipo} subido correctamente`,'success');
+}
+
+function eliminarDoc(pid,tipo){
+  if(!confirm(`¿Eliminar el documento "${tipo}"?`)) return;
+  const p=pedidos.find(x=>x.id===pid);
+  if(!p||!p.docs) return;
+  URL.revokeObjectURL(p.docs[tipo]?.url);
+  delete p.docs[tipo];
+  addLog(p,`Documento eliminado: ${tipo}`);
+  render();renderDetail();
+  showToast('Documento eliminado');
+}
+
+function abrirEmailCliente(pid){
+  currentEmailPid=pid;
+  const p=pedidos.find(x=>x.id===pid);
+  if(!p) return;
+  const formDoc=p.docs&&p.docs['FORMULARIO DE ALTA'];
+  document.getElementById('emailWarning').style.display=formDoc?'none':'flex';
+  document.getElementById('authWarning').style.display=graphToken?'none':'flex';
+  document.getElementById('em-adjunto-row').style.display=formDoc?'flex':'none';
+  if(formDoc) document.getElementById('em-adjunto-nombre').textContent=formDoc.name;
+  const asunto=`Formulario de matriculación VMP — Pedido ${p.num}`;
+  const cuerpo=`Estimado/a ${p.nombre}, buenas tardes:\n\nNos ponemos en contacto con usted en relación con su pedido ${p.num}, en el que se ha incluido nuestro servicio de matriculación VMP.\n\nPara poder continuar con la tramitación, le adjuntamos el formulario correspondiente, que deberá devolvernos debidamente cumplimentado y firmado.\n\nA continuación, le indicamos algunos puntos importantes a tener en cuenta:\n\n• Es imprescindible disponer del formulario firmado para poder procesar el pedido.\n\n• Los pedidos se gestionan diariamente hasta las 10:00 h. Por ello, si recibimos el formulario firmado a partir de las 11:00 h, la expedición se realizará el siguiente día laborable.\n\n• Una vez disponga del número de seguimiento (tracking), el plazo estimado de entrega de la impresora es de 48 a 72 horas.\n\n• Tras la recepción del equipo, deberá escanear el código QR incluido en el kit para solicitar una cita con el equipo técnico, encargado de realizar la instalación.\n\nSi necesita cualquier aclaración adicional, quedamos a su disposición para ayudarle.\n\nMuchas gracias por su colaboración.\nUn saludo,`;
+  document.getElementById('em-to').value=p.email;
+  document.getElementById('em-subject').value=asunto;
+  document.getElementById('em-body').value=cuerpo;
+  document.getElementById('emailModal').classList.add('open');
+}
+
+function abrirMailto(){
+  const asunto=document.getElementById('em-subject').value;
+  const cuerpo=document.getElementById('em-body').value;
+  const p=pedidos.find(x=>x.id===currentEmailPid);
+  window.location.href=`mailto:${encodeURIComponent(p?.email||'')}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+}
+
+function copiarEmailCliente(){
+  const asunto=document.getElementById('em-subject').value;
+  const cuerpo=document.getElementById('em-body').value;
+  navigator.clipboard.writeText(`Asunto: ${asunto}\n\n${cuerpo}`).catch(()=>{});
+  showToast('Email copiado al portapapeles');
+}
+
+function guardarSeg(){
+  const v=document.getElementById('seg-in').value.trim();
+  if(!v){alert('Introduce el número de seguimiento.');return;}
+  currentPedido.seguimiento=v;
+  addLog(currentPedido,`Seguimiento añadido: ${v}`);
+  render();renderDetail();
+}
+function avanzar(){
+  const i=eIdx(currentPedido.etapa);
+  if(i<ETAPAS.length-1){currentPedido.etapa=ETAPAS[i+1].id;addLog(currentPedido,`Etapa: ${ETAPAS[i+1].label}`);render();renderDetail();}
+}
+function retroceder(){
+  const i=eIdx(currentPedido.etapa);
+  if(i>0){currentPedido.etapa=ETAPAS[i-1].id;addLog(currentPedido,`Retrocedido: ${ETAPAS[i-1].label}`);render();renderDetail();}
+}
+function copiarDatos(){
+  const p=currentPedido;
+  navigator.clipboard.writeText(`Cliente: ${p.nombre}\nEmail: ${p.email}\nTel: ${p.tel||'—'}\nPedido: ${p.num}\nSKU: ${p.sku}`).catch(()=>{});
+  showToast('Datos copiados');
+}
+function copiarEmailGestora(){
+  const p=currentPedido;
+  navigator.clipboard.writeText(`Hola,\n\nTe remito el formulario firmado del cliente ${p.nombre} (${p.email}) para el pedido ${p.num} con SKU ${p.sku}.\n\nQuedo a disposición.\n\nSaludos`).catch(()=>{});
+  showToast('Texto para gestora copiado');
+}
+function addLog(p,msg){p.log.push({msg,ts:new Date()})}
+function showToast(msg, type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(type?' '+type:'');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function fmtDate(d){return new Date(d).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function openNew(){document.getElementById('newModal').classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function checkClose(e,id){if(e.target===e.currentTarget)closeModal(id)}
+function checkSku(){
+  const v=document.getElementById('f-sku').value.trim().toUpperCase();
+  document.getElementById('sku-err').style.display=(v&&v!=='EW5586')?'block':'none';
+}
+function crearPedido(){
+  const nombre=document.getElementById('f-nombre').value.trim();
+  const email=document.getElementById('f-email').value.trim();
+  const sku=document.getElementById('f-sku').value.trim().toUpperCase();
+  if(!nombre||!email){alert('Nombre y email son obligatorios.');return;}
+  if(sku&&sku!=='EW5586'){alert('Solo se gestionan pedidos con SKU EW5586.');return;}
+  const p={id:nextId++,nombre,email,
+    tel:document.getElementById('f-tel').value.trim(),
+    sku:'EW5586',
+    num:document.getElementById('f-num').value.trim()||`PED-00${nextId}`,
+    resp:document.getElementById('f-resp').value,
+    etapa:'nuevo',fecha:new Date(),seguimiento:'',
+    notas:document.getElementById('f-notas').value.trim(),
+    docs:{},
+    log:[{msg:'Pedido creado',ts:new Date()}]};
+  pedidos.push(p);
+  closeModal('newModal');
+  ['f-nombre','f-email','f-tel','f-sku','f-num','f-notas'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-resp').value='';
+  render();
+}
+render();
+</script>
+<!-- MONITOR MODAL -->
+<div class="form-modal-bg" id="monitorModal" onclick="checkClose(event,'monitorModal')">
+  <div class="form-modal" style="width:540px">
+    <h2><i class="ti ti-mail-search" style="color:#534AB7"></i> Pedidos detectados en bandeja</h2>
+    <div id="monitorCount" style="font-size:12px;color:#888;margin-bottom:14px"></div>
+    <div id="monitorContent"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('monitorModal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+</body>
+</html>
